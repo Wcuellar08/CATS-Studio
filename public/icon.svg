@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#7c3aed"/>
+  <path d="M136 196 L176 112 L216 180 Z M376 196 L336 112 L296 180 Z" fill="#fff"/>
+  <circle cx="256" cy="290" r="130" fill="#fff"/>
+  <circle cx="208" cy="272" r="16" fill="#7c3aed"/>
+  <circle cx="304" cy="272" r="16" fill="#7c3aed"/>
+  <path d="M240 318 h32 l-16 18 z" fill="#ec4899"/>
+  <text x="256" y="390" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="44" fill="#7c3aed">CATS</text>
+</svg>
