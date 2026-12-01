@@ -2,6 +2,7 @@ import QRCode from 'qrcode';
 import type { Product } from '../data/types';
 import { fmtMoney } from './format';
 import { loadImage } from './image';
+import { hasWholesale, wholesaleMin } from '../data/pricing';
 
 const PREFIX = 'CATS:';
 
@@ -45,11 +46,16 @@ export async function buildLabel(p: Product, businessName: string): Promise<stri
 
   ctx.font = '20px Arial, sans-serif';
   ctx.fillStyle = '#444';
-  ctx.fillText(`SKU: ${p.sku}`, x, 240, maxW);
+  const mayoreo = hasWholesale(p);
+  ctx.fillText(`SKU: ${p.sku}`, x, mayoreo ? 222 : 240, maxW);
 
   ctx.fillStyle = '#111';
   ctx.font = 'bold 40px Arial, sans-serif';
-  ctx.fillText(fmtMoney(p.price), x, 300, maxW);
+  ctx.fillText(fmtMoney(p.price), x, mayoreo ? 278 : 300, maxW);
+  if (mayoreo) {
+    ctx.font = 'bold 21px Arial, sans-serif';
+    ctx.fillText(`Mayorista ${wholesaleMin(p)}+: ${fmtMoney(p.wholesalePrice!)}`, x, 318, maxW);
+  }
 
   return canvas.toDataURL('image/png');
 }

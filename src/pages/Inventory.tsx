@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { db, getSettings, now, uid } from '../data/db';
 import type { Category, Product } from '../data/types';
 import { cleanCode, createCategory, listCategories, nextSku, suggestCode } from '../data/categories';
+import { DEFAULT_WHOLESALE_MIN, hasWholesale, wholesaleMin } from '../data/pricing';
 import { useData } from '../data/useData';
 import { useAuth } from '../auth/AuthContext';
 import { Modal } from '../components/Modal';
@@ -86,6 +87,8 @@ function ProductForm({ initial, onClose, onSaved }: { initial: Product; onClose:
   const [p, setP] = useState(initial);
   const [costStr, setCostStr] = useState(initial.cost ? String(initial.cost) : '');
   const [priceStr, setPriceStr] = useState(initial.price ? String(initial.price) : '');
+  const [wholesaleStr, setWholesaleStr] = useState(initial.wholesalePrice ? String(initial.wholesalePrice) : '');
+  const [wholesaleMinQty, setWholesaleMinQty] = useState(initial.wholesaleMinQty || DEFAULT_WHOLESALE_MIN);
   const [tried, setTried] = useState(false);
   const [error, setError] = useState('');
   const [categories, , reloadCats] = useData(listCategories, [] as Category[]);
@@ -105,6 +108,7 @@ function ProductForm({ initial, onClose, onSaved }: { initial: Product; onClose:
   const cost = toNumber(costStr);
   const price = toNumber(priceStr);
   const margin = price > 0 ? ((price - cost) / price) * 100 : 0;
+  const wholesale = toNumber(wholesaleStr);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -114,9 +118,11 @@ function ProductForm({ initial, onClose, onSaved }: { initial: Product; onClose:
     if (!p.name.trim()) return setError('Escribe el nombre del producto.');
     if (!cat) return setError('Elige la categoría del producto.');
     if (price <= 0) return setError('El precio de venta debe ser mayor a 0.');
+    if (wholesale > 0 && wholesale >= price) return setError('El precio de mayorista debe ser menor al precio de venta.');
+    if (wholesale > 0 && wholesaleMinQty < 2) return setError('El precio de mayorista debe aplicar desde 2 piezas o más.');
     // Se calcula al guardar para que nunca se repita
     const sku = keepSku ? initial.sku : await nextSku(cat.code);
-    const saved: Product = { ...p, sku, name: p.name.trim(), categoryId: cat.id, category: cat.name, cost, price, updatedAt: now() };
+    const saved: Product = { ...p, sku, name: p.name.trim(), categoryId: cat.id, category: cat.name, cost, price, wholesalePrice: wholesale > 0 ? wholesale : undefined, wholesaleMinQty, updatedAt: now() };
     await db.products.upsert(saved);
     onSaved(saved, isNew);
   };
@@ -203,6 +209,25 @@ function ProductForm({ initial, onClose, onSaved }: { initial: Product; onClose:
             Ganancia por pieza: <strong>{fmtMoney(price - cost)}</strong> ({margin.toFixed(0)}%)
           </p>
         )}
+        <div className="inline-panel inline-panel-soft">
+          <strong>Precio de mayorista (opcional)</strong>
+          <div className="row-2">
+            <label className="field">
+              <span className="label">Precio por pieza</span>
+              <input inputMode="decimal" value={wholesaleStr} onChange={(e) => setWholesaleStr(e.target.value)} placeholder="Ej. 7.00" />
+            </label>
+            <label className="field">
+              <span className="label">A partir de (piezas)</span>
+              <input type="number" inputMode="numeric" min={2} value={wholesaleMinQty} onChange={(e) => setWholesaleMinQty(Math.max(0, parseInt(e.target.value) || 0))} />
+            </label>
+          </div>
+          {wholesale > 0 && (
+            <p className={`small ${wholesale - cost < 0 ? 'text-danger' : 'muted'}`}>
+              Al comprar {wholesaleMinQty} o más, cada pieza cuesta <strong>{fmtMoney(wholesale)}</strong> · ganancia {fmtMoney(wholesale - cost)} por pieza
+            </p>
+          )}
+          <p className="muted small">Puedes cambiar estos precios cuando quieras; las ventas ya hechas conservan el precio con el que se vendieron.</p>
+        </div>
         <div className="row-2">
           <label className="field">
             <span className="label">Existencias</span>
@@ -359,6 +384,11 @@ export default function Inventory() {
                   <strong>{fmtMoney(p.price)}</strong>
                   {isOwner && <span className="muted small">Costo {fmtMoney(p.cost)}</span>}
                 </div>
+                {hasWholesale(p) && (
+                  <span className="small text-brand">
+                    Mayorista {fmtMoney(p.wholesalePrice!)} desde {wholesaleMin(p)} pzs
+                  </span>
+                )}
                 <span className={`badge ${p.stock <= p.minStock ? (p.stock === 0 ? 'badge-danger' : 'badge-warn') : 'badge-ok'}`}>
                   {p.stock === 0 ? 'Agotado' : `${p.stock} en existencia`}
                 </span>

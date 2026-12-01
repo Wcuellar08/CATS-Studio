@@ -10,12 +10,19 @@ import { useToast } from '../components/Toast';
 import { ClientPicker, emptyClient, ensureClient, type ClientValue } from '../components/ClientPicker';
 import { fmtDateTime, fmtMoney, normalize, pad, toNumber } from '../utils/format';
 import { parseQr } from '../utils/qr';
+import { hasWholesale, isWholesale, unitPriceFor, wholesaleMin } from '../data/pricing';
 
 interface CartLine extends LineItem {
   productId: string;
   image: string;
   stock: number;
+  price: number;
+  wholesalePrice?: number;
+  wholesaleMinQty?: number;
 }
+
+/** Ajusta cantidad y precio (normal o mayoreo) de una línea del carrito. */
+const withQty = (l: CartLine, qty: number): CartLine => ({ ...l, qty, unitPrice: unitPriceFor(l, qty) });
 
 const METHODS: { id: PaymentMethod; label: string }[] = [
   { id: 'efectivo', label: 'Efectivo' },
@@ -50,8 +57,22 @@ export default function Sales() {
           toast(`Sin existencias suficientes de ${p.name} (${p.stock})`, 'error');
           return c;
         }
-        if (i >= 0) return c.map((l, j) => (j === i ? { ...l, qty: l.qty + 1 } : l));
-        return [...c, { productId: p.id, name: p.name, image: p.image, qty: 1, unitPrice: p.price, unitCost: p.cost, stock: p.stock }];
+        if (i >= 0) return c.map((l, j) => (j === i ? withQty(l, l.qty + 1) : l));
+        return [
+          ...c,
+          {
+            productId: p.id,
+            name: p.name,
+            image: p.image,
+            qty: 1,
+            unitPrice: p.price,
+            unitCost: p.cost,
+            stock: p.stock,
+            price: p.price,
+            wholesalePrice: p.wholesalePrice,
+            wholesaleMinQty: p.wholesaleMinQty,
+          },
+        ];
       });
     },
     [toast],
@@ -72,7 +93,7 @@ export default function Sales() {
   const setQty = (id: string, qty: number) =>
     setCart((c) =>
       c
-        .map((l) => (l.productId === id ? { ...l, qty: Math.min(Math.max(0, qty), l.stock) } : l))
+        .map((l) => (l.productId === id ? withQty(l, Math.min(Math.max(0, qty), l.stock)) : l))
         .filter((l) => l.qty > 0),
     );
 
@@ -117,6 +138,11 @@ export default function Sales() {
                     <img src={p.image} alt="" loading="lazy" />
                     <span className="pos-name">{p.name}</span>
                     <strong>{fmtMoney(p.price)}</strong>
+                    {hasWholesale(p) && (
+                      <span className="small text-brand">
+                        Mayorista {fmtMoney(p.wholesalePrice!)} ({wholesaleMin(p)}+)
+                      </span>
+                    )}
                     <span className="muted small">{p.stock === 0 ? 'Agotado' : `${p.stock} disp.`}</span>
                   </button>
                 ))}
@@ -137,13 +163,31 @@ export default function Sales() {
                     <img src={l.image} alt="" />
                     <div className="cart-info">
                       <span>{l.name}</span>
-                      <span className="muted small">{fmtMoney(l.unitPrice)} c/u</span>
+                      <span className="muted small">
+                        {fmtMoney(l.unitPrice)} c/u
+                        {isWholesale(l, l.qty) && <span className="badge badge-ok badge-inline">Mayorista</span>}
+                      </span>
+                      {hasWholesale(l) && !isWholesale(l, l.qty) && (
+                        <span className="small text-brand">
+                          Mayorista {fmtMoney(l.wholesalePrice!)} desde {wholesaleMin(l)} pzs
+                        </span>
+                      )}
                     </div>
                     <div className="qty">
                       <button onClick={() => setQty(l.productId, l.qty - 1)} aria-label="Menos">
                         <Icon name="minus" size={16} />
                       </button>
-                      <span>{l.qty}</span>
+                      <input
+                        className="qty-input"
+                        type="number"
+                        inputMode="numeric"
+                        min={1}
+                        max={l.stock}
+                        value={l.qty}
+                        aria-label="Cantidad"
+                        onChange={(e) => setQty(l.productId, parseInt(e.target.value) || 1)}
+                        onFocus={(e) => e.target.select()}
+                      />
                       <button onClick={() => setQty(l.productId, l.qty + 1)} aria-label="Más">
                         <Icon name="plus" size={16} />
                       </button>

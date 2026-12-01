@@ -387,3 +387,8 @@ select.is-invalid, input.is-invalid { border-color: var(--danger); }
 .cat-add { display: flex; gap: 8px; flex-wrap: wrap; }
 .cat-add input { flex: 1; min-width: 160px; }
 .cat-add .cat-code { flex: 0 0 100px; min-width: 0; text-transform: uppercase; }
+.inline-panel-soft { border-color: var(--border); background: #faf9fd; }
+.text-brand { color: var(--brand-600); font-weight: 600; }
+.badge-inline { margin-left: 6px; vertical-align: 1px; }
+.qty-input { width: 52px; padding: 6px 4px; text-align: center; font-weight: 700; -moz-appearance: textfield; }
+.qty-input::-webkit-outer-spin-button, .qty-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }

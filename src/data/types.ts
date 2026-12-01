@@ -20,6 +20,8 @@ export interface Product {
   image: string; // data URL (luego: URL de Firebase Storage)
   cost: number; // precio del producto (costo)
   price: number; // precio de venta
+  wholesalePrice?: number; // precio de mayoreo (0 / vacío = no aplica)
+  wholesaleMinQty?: number; // piezas mínimas para mayoreo (6 = media docena)
   stock: number;
   minStock: number;
   createdAt: string;
