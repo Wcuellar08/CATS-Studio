@@ -8,10 +8,10 @@ import {
   summary,
   type Range,
 } from '../data/analytics';
-import { normalize, pad } from './format';
+import { LOCALE, normalize, pad } from './format';
 import { shareOrDownload } from './image';
 
-const MONEY = '"$"#,##0.00';
+const MONEY = '"Q "#,##0.00';
 
 /** Excel no maneja zonas horarias: se guarda la hora local tal cual se ve en la app. */
 const localDate = (iso: string) => {
@@ -73,8 +73,8 @@ export async function exportReportXlsx(opts: {
   ];
   resumen.addRow([businessName]).font = { bold: true, size: 16, color: { argb: PURPLE } };
   resumen.addRow(['Reporte de ventas']).font = { bold: true, size: 12 };
-  resumen.addRow(['Periodo', `${RANGE_LABEL[range]}${start ? ` (desde ${start.toLocaleDateString('es-MX')})` : ''}`]);
-  resumen.addRow(['Generado', new Date().toLocaleString('es-MX')]);
+  resumen.addRow(['Periodo', `${RANGE_LABEL[range]}${start ? ` (desde ${start.toLocaleDateString(LOCALE)})` : ''}`]);
+  resumen.addRow(['Generado', new Date().toLocaleString(LOCALE)]);
   resumen.addRow([]);
   const sumRows: [string, number, boolean][] = [
     ['Ventas totales', sum.total, true],

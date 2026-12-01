@@ -5,7 +5,7 @@ import { useData } from '../data/useData';
 import { useAuth } from '../auth/AuthContext';
 import { inRange, summary } from '../data/analytics';
 import { Icon } from '../components/Icon';
-import { fmtDateTime, fmtMoney, pad } from '../utils/format';
+import { fmtDateTime, fmtMoney, LOCALE, pad } from '../utils/format';
 
 export default function Home() {
   const { user, isOwner } = useAuth();
@@ -31,7 +31,7 @@ export default function Home() {
           <h1>
             {greet}, {user?.name.split(' ')[0]}
           </h1>
-          <p className="muted">{new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+          <p className="muted">{new Date().toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
         </div>
       </div>
 

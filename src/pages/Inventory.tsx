@@ -1,6 +1,7 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { db, getSettings, now, uid } from '../data/db';
-import type { Product } from '../data/types';
+import type { Category, Product } from '../data/types';
+import { cleanCode, createCategory, listCategories, nextSku, suggestCode } from '../data/categories';
 import { useData } from '../data/useData';
 import { useAuth } from '../auth/AuthContext';
 import { Modal } from '../components/Modal';
@@ -15,6 +16,7 @@ const blank = (): Product => ({
   id: uid(),
   sku: '',
   name: '',
+  categoryId: undefined,
   category: '',
   description: '',
   image: '',
@@ -26,13 +28,58 @@ const blank = (): Product => ({
   updatedAt: now(),
 });
 
-async function makeSku(category: string): Promise<string> {
-  const pre = (normalize(category).replace(/[^a-z]/g, '').slice(0, 3) || 'art').toUpperCase();
-  const all = await db.products.list();
-  let n = all.length + 1;
-  let sku = `${pre}-${String(n).padStart(4, '0')}`;
-  while (all.some((p) => p.sku === sku)) sku = `${pre}-${String(++n).padStart(4, '0')}`;
-  return sku;
+const NEW_CAT = '__nueva__';
+
+/** Mini formulario para dar de alta una categoría sin salir del artículo. */
+function NewCategory({ categories, onCreated, onCancel }: { categories: Category[]; onCreated: (c: Category) => void; onCancel: () => void }) {
+  const [name, setName] = useState('');
+  const [code, setCode] = useState('');
+  const [touched, setTouched] = useState(false);
+  const [error, setError] = useState('');
+  const shownCode = touched ? code : name.trim() ? suggestCode(name, categories.map((c) => c.code)) : '';
+
+  const save = async () => {
+    setError('');
+    try {
+      onCreated(await createCategory(name, shownCode));
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+
+  return (
+    <div className="inline-panel">
+      <strong>Nueva categoría</strong>
+      <div className="row-2">
+        <label className="field">
+          <span className="label">Nombre</span>
+          <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Ej. Tazas, Playeras, Termos" />
+        </label>
+        <label className="field">
+          <span className="label">Código para el SKU</span>
+          <input
+            value={shownCode}
+            onChange={(e) => {
+              setTouched(true);
+              setCode(cleanCode(e.target.value));
+            }}
+            placeholder="TAZ"
+            autoCapitalize="characters"
+          />
+        </label>
+      </div>
+      {shownCode && <p className="muted small">Los artículos de esta categoría tendrán SKU {shownCode}-0001, {shownCode}-0002…</p>}
+      {error && <p className="alert alert-error">{error}</p>}
+      <div className="btn-row">
+        <button type="button" className="btn btn-primary btn-sm" onClick={save}>
+          Agregar categoría
+        </button>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={onCancel}>
+          Cancelar
+        </button>
+      </div>
+    </div>
+  );
 }
 
 function ProductForm({ initial, onClose, onSaved }: { initial: Product; onClose: () => void; onSaved: (p: Product, isNew: boolean) => void }) {
@@ -41,8 +88,19 @@ function ProductForm({ initial, onClose, onSaved }: { initial: Product; onClose:
   const [priceStr, setPriceStr] = useState(initial.price ? String(initial.price) : '');
   const [tried, setTried] = useState(false);
   const [error, setError] = useState('');
-  const [categories] = useData(async () => [...new Set((await db.products.list()).map((x) => x.category).filter(Boolean))], [] as string[]);
+  const [categories, , reloadCats] = useData(listCategories, [] as Category[]);
+  const [addingCat, setAddingCat] = useState(false);
+  const [skuPreview, setSkuPreview] = useState(initial.sku);
   const isNew = !initial.sku;
+  const cat = categories.find((c) => c.id === p.categoryId);
+  // El SKU se conserva al editar, salvo que cambie la categoría
+  const keepSku = !isNew && p.categoryId === initial.categoryId;
+
+  useEffect(() => {
+    if (keepSku) setSkuPreview(initial.sku);
+    else if (cat) nextSku(cat.code).then(setSkuPreview);
+    else setSkuPreview('');
+  }, [cat, keepSku, initial.sku]);
 
   const cost = toNumber(costStr);
   const price = toNumber(priceStr);
@@ -54,13 +112,11 @@ function ProductForm({ initial, onClose, onSaved }: { initial: Product; onClose:
     setError('');
     if (!p.image) return setError('La imagen del producto es obligatoria.');
     if (!p.name.trim()) return setError('Escribe el nombre del producto.');
+    if (!cat) return setError('Elige la categoría del producto.');
     if (price <= 0) return setError('El precio de venta debe ser mayor a 0.');
-    const all = await db.products.list();
-    const sku = p.sku.trim() || (await makeSku(p.category));
-    if (all.some((x) => x.sku.toLowerCase() === sku.toLowerCase() && x.id !== p.id)) {
-      return setError(`Ya existe otro artículo con el SKU ${sku}.`);
-    }
-    const saved: Product = { ...p, sku, name: p.name.trim(), category: p.category.trim(), cost, price, updatedAt: now() };
+    // Se calcula al guardar para que nunca se repita
+    const sku = keepSku ? initial.sku : await nextSku(cat.code);
+    const saved: Product = { ...p, sku, name: p.name.trim(), categoryId: cat.id, category: cat.name, cost, price, updatedAt: now() };
     await db.products.upsert(saved);
     onSaved(saved, isNew);
   };
@@ -90,19 +146,46 @@ function ProductForm({ initial, onClose, onSaved }: { initial: Product; onClose:
         </label>
         <div className="row-2">
           <label className="field">
-            <span className="label">Categoría</span>
-            <input list="cat-list" value={p.category} onChange={(e) => setP({ ...p, category: e.target.value })} placeholder="Tazas, Playeras…" />
-            <datalist id="cat-list">
+            <span className="label">
+              Categoría <b className="req">*</b>
+            </span>
+            <select
+              value={addingCat ? NEW_CAT : p.categoryId ?? ''}
+              className={tried && !cat ? 'is-invalid' : ''}
+              onChange={(e) => {
+                if (e.target.value === NEW_CAT) setAddingCat(true);
+                else {
+                  setAddingCat(false);
+                  setP({ ...p, categoryId: e.target.value || undefined });
+                }
+              }}
+            >
+              <option value="">Elige una categoría…</option>
               {categories.map((c) => (
-                <option key={c} value={c} />
+                <option key={c.id} value={c.id}>
+                  {c.name} ({c.code})
+                </option>
               ))}
-            </datalist>
+              <option value={NEW_CAT}>+ Nueva categoría…</option>
+            </select>
           </label>
           <label className="field">
-            <span className="label">SKU / Código</span>
-            <input value={p.sku} onChange={(e) => setP({ ...p, sku: e.target.value })} placeholder="Automático" />
+            <span className="label">SKU (automático)</span>
+            <input value={skuPreview} readOnly tabIndex={-1} className="readonly" placeholder="Se asigna según la categoría" />
           </label>
         </div>
+        {!isNew && !keepSku && cat && <p className="small text-warn">Al cambiar de categoría el SKU cambiará y deberás imprimir una nueva etiqueta.</p>}
+        {addingCat && (
+          <NewCategory
+            categories={categories}
+            onCancel={() => setAddingCat(false)}
+            onCreated={(c) => {
+              reloadCats();
+              setAddingCat(false);
+              setP({ ...p, categoryId: c.id });
+            }}
+          />
+        )}
         <div className="row-2">
           <label className="field">
             <span className="label">Precio del producto (costo)</span>

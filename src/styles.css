@@ -378,3 +378,12 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
 .toast-ok { background: #065f46; }
 .toast-error { background: #991b1b; }
 .toast-info { background: var(--brand-600); }
+
+.inline-panel { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--brand); border-radius: 12px; background: var(--brand-50); }
+input.readonly { background: #f4f2f9; color: var(--muted); font-variant-numeric: tabular-nums; }
+select.is-invalid, input.is-invalid { border-color: var(--danger); }
+.code-chip { display: inline-grid; place-items: center; min-width: 52px; height: 34px; padding: 0 8px; border-radius: 8px; background: var(--brand-50); color: var(--brand-600); font-weight: 800; font-size: 0.85rem; letter-spacing: 0.04em; }
+.user-list li.col { flex-direction: column; align-items: stretch; }
+.cat-add { display: flex; gap: 8px; flex-wrap: wrap; }
+.cat-add input { flex: 1; min-width: 160px; }
+.cat-add .cat-code { flex: 0 0 100px; min-width: 0; text-transform: uppercase; }
