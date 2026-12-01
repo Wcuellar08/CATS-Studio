@@ -86,3 +86,39 @@ export function summary(sales: Sale[]) {
   for (const s of sales) byMethod[s.paymentMethod] = (byMethod[s.paymentMethod] ?? 0) + s.total;
   return { total, cost, profit: total - cost, count: sales.length, pieces, avg: sales.length ? total / sales.length : 0, byMethod };
 }
+
+export interface EmployeeStat {
+  key: string;
+  name: string;
+  sales: number;
+  total: number;
+  profit: number;
+  pieces: number;
+  avg: number;
+}
+
+/** Ventas agrupadas por el usuario que las registró. */
+export function employeeStats(sales: Sale[], users: { id: string; name: string }[] = []): EmployeeStat[] {
+  const map = new Map<string, EmployeeStat>();
+  for (const s of sales) {
+    const key = s.userId || s.userName;
+    const cur = map.get(key) ?? {
+      key,
+      name: users.find((u) => u.id === s.userId)?.name ?? s.userName,
+      sales: 0,
+      total: 0,
+      profit: 0,
+      pieces: 0,
+      avg: 0,
+    };
+    const cost = s.items.reduce((a, it) => a + it.qty * it.unitCost, 0);
+    cur.sales += 1;
+    cur.total += s.total;
+    cur.profit += s.total - cost;
+    cur.pieces += s.items.reduce((a, it) => a + it.qty, 0);
+    map.set(key, cur);
+  }
+  return [...map.values()]
+    .map((e) => ({ ...e, avg: e.sales ? e.total / e.sales : 0 }))
+    .sort((a, b) => b.total - a.total);
+}

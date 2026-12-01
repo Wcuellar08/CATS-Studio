@@ -1,9 +1,12 @@
 import { useMemo, useState } from 'react';
-import { db } from '../data/db';
-import type { Client, Product, Sale } from '../data/types';
+import { db, getSettings } from '../data/db';
+import type { Client, Product, Sale, User } from '../data/types';
 import { useData } from '../data/useData';
-import { clientStats, inRange, productStats, RANGE_LABEL, summary, type Range } from '../data/analytics';
+import { clientStats, employeeStats, inRange, productStats, RANGE_LABEL, summary, type Range } from '../data/analytics';
 import { fmtDate, fmtMoney } from '../utils/format';
+import { exportReportXlsx } from '../utils/excel';
+import { Icon } from '../components/Icon';
+import { useToast } from '../components/Toast';
 
 function Bar({ value, max }: { value: number; max: number }) {
   return (
@@ -17,6 +20,9 @@ export default function Reports() {
   const [sales] = useData(() => db.sales.list(), [] as Sale[]);
   const [products] = useData(() => db.products.list(), [] as Product[]);
   const [clients] = useData(() => db.clients.list(), [] as Client[]);
+  const [users] = useData(() => db.users.list(), [] as User[]);
+  const [exporting, setExporting] = useState(false);
+  const toast = useToast();
   const [range, setRange] = useState<Range>('30d');
   const [sortBy, setSortBy] = useState<'qty' | 'revenue' | 'profit'>('qty');
 
@@ -28,18 +34,36 @@ export default function Reports() {
   const topClients = useMemo(() => clientStats(filtered, clients).slice(0, 10), [filtered, clients]);
   const maxTop = top[0]?.[sortBy] ?? 0;
   const maxClient = topClients[0]?.total ?? 0;
+  const employees = useMemo(() => employeeStats(filtered, users), [filtered, users]);
+  const maxEmployee = employees[0]?.total ?? 0;
+
+  const exportExcel = async () => {
+    setExporting(true);
+    try {
+      await exportReportXlsx({ range, sales: filtered, products, clients, users, businessName: (await getSettings()).name });
+    } catch (e) {
+      toast('No se pudo generar el Excel: ' + (e as Error).message, 'error');
+    } finally {
+      setExporting(false);
+    }
+  };
 
   return (
     <div className="page">
       <div className="page-head">
         <h1>Reportes</h1>
-        <select value={range} onChange={(e) => setRange(e.target.value as Range)}>
-          {Object.entries(RANGE_LABEL).map(([k, v]) => (
-            <option key={k} value={k}>
-              {v}
-            </option>
-          ))}
-        </select>
+        <div className="toolbar">
+          <select value={range} onChange={(e) => setRange(e.target.value as Range)}>
+            {Object.entries(RANGE_LABEL).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
+          </select>
+          <button className="btn btn-primary" onClick={exportExcel} disabled={exporting}>
+            <Icon name="download" size={18} /> {exporting ? 'Generando…' : 'Descargar Excel'}
+          </button>
+        </div>
       </div>
 
       <div className="stats">
@@ -117,10 +141,34 @@ export default function Reports() {
                 <li key={c.key}>
                   <span className="rank-name">
                     {c.name}
-                    <span className="muted small"> · {c.purchases} compra(s) · última {fmtDate(c.last)}</span>
+                    <span className="rank-sub muted small">
+                      {c.purchases} compra(s) · última {fmtDate(c.last)}
+                    </span>
                   </span>
                   <Bar value={c.total} max={maxClient} />
                   <strong>{fmtMoney(c.total)}</strong>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+
+        <section className="card">
+          <h2>Ventas por empleado</h2>
+          {employees.length === 0 ? (
+            <p className="muted">Sin ventas en este periodo.</p>
+          ) : (
+            <ol className="rank">
+              {employees.map((e) => (
+                <li key={e.key}>
+                  <span className="rank-name">
+                    {e.name}
+                    <span className="rank-sub muted small">
+                      {e.sales} venta(s) · {e.pieces} pzs · prom. {fmtMoney(e.avg)}
+                    </span>
+                  </span>
+                  <Bar value={e.total} max={maxEmployee} />
+                  <strong>{fmtMoney(e.total)}</strong>
                 </li>
               ))}
             </ol>

@@ -339,6 +339,7 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
 .rank li { display: grid; grid-template-columns: 22px 1fr 90px auto; gap: 8px; align-items: center; counter-increment: r; }
 .rank li::before { content: counter(r); font-weight: 700; color: var(--muted); font-size: 0.85rem; }
 .rank-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank-sub { display: block; white-space: normal; }
 .rank li strong { text-align: right; font-variant-numeric: tabular-nums; }
 .bar { display: block; height: 8px; background: #efecf6; border-radius: 99px; overflow: hidden; }
 .bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--brand), var(--accent)); border-radius: 99px; }

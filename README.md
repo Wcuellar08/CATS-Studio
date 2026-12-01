@@ -14,7 +14,7 @@ Android, iPhone y computadora desde el navegador, y se puede "instalar" en la pa
 | **Venta** | Punto de venta: buscar o **escanear el QR con la cámara**, carrito, descuento, forma de pago, cambio. Descuenta existencias y guarda historial. |
 | **Cotizaciones** | Conceptos del inventario o libres, descuento, vigencia y notas. Genera **PDF** y lo comparte (WhatsApp, correo…) o lo descarga. |
 | **Clientes** | Se registran solos al vender/cotizar/pedir; historial de compras por cliente. |
-| **Reportes** (dueño) | Lo más y lo menos vendido, ganancia, ticket promedio, mejores clientes, formas de pago, por periodo. |
+| **Reportes** (dueño) | Lo más y lo menos vendido, ganancia, ticket promedio, mejores clientes, **ventas por empleado**, formas de pago, por periodo. **Descarga en Excel** (.xlsx) con hojas de resumen, empleados, artículos, clientes, formas de pago, ventas y detalle. |
 | **Ajustes** | Dueño: usuarios (crear, restablecer contraseña, desactivar), datos del negocio y logo para el PDF, respaldo. Empleado: aviso de que la contraseña la cambia el dueño. |
 
 ## Primer acceso
