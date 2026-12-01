@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { db } from '../data/db';
-import type { BakeryOrder, Product, Quote, Sale } from '../data/types';
+import type { Product, Quote, Sale } from '../data/types';
 import { useData } from '../data/useData';
 import { useAuth } from '../auth/AuthContext';
 import { inRange, summary } from '../data/analytics';
@@ -12,14 +12,13 @@ export default function Home() {
   const [sales] = useData(() => db.sales.list(), [] as Sale[]);
   const [products] = useData(() => db.products.list(), [] as Product[]);
   const [quotes] = useData(() => db.quotes.list(), [] as Quote[]);
-  const [bakery] = useData(() => db.bakery.list(), [] as BakeryOrder[]);
 
   const today = summary(inRange(sales, 'hoy'));
   const month = summary(inRange(sales, 'mes'));
   const lowStock = products.filter((p) => p.stock <= p.minStock).sort((a, b) => a.stock - b.stock);
-  const upcoming = bakery
-    .filter((o) => !['entregado', 'cancelado'].includes(o.status))
-    .sort((a, b) => a.deliveryDate.localeCompare(b.deliveryDate))
+  const recent = sales
+    .slice()
+    .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, 5);
   const pendingQuotes = quotes.filter((q) => q.status === 'pendiente').length;
   const hour = new Date().getHours();
@@ -46,9 +45,15 @@ export default function Home() {
         <Link to="/cotizaciones" className="quick-btn">
           <Icon name="file" size={26} /> Cotizar
         </Link>
-        <Link to="/reposteria" className="quick-btn">
-          <Icon name="cake" size={26} /> Repostería
-        </Link>
+        {isOwner ? (
+          <Link to="/reportes" className="quick-btn">
+            <Icon name="chart" size={26} /> Reportes
+          </Link>
+        ) : (
+          <Link to="/clientes" className="quick-btn">
+            <Icon name="users" size={26} /> Clientes
+          </Link>
+        )}
       </div>
 
       <div className="stats">
@@ -91,17 +96,18 @@ export default function Home() {
         </section>
 
         <section className="card">
-          <h2>Próximas entregas de repostería</h2>
-          {upcoming.length === 0 ? (
-            <p className="muted">No hay pedidos pendientes.</p>
+          <h2>Últimas ventas</h2>
+          {recent.length === 0 ? (
+            <p className="muted">Aún no hay ventas.</p>
           ) : (
             <ul className="mini-list">
-              {upcoming.map((o) => (
-                <li key={o.id}>
+              {recent.map((s) => (
+                <li key={s.id}>
                   <span>
-                    R-{pad(o.folio)} · {o.product} · {o.clientName}
+                    V-{pad(s.folio)} · {s.clientName}
+                    <span className="muted small"> · {fmtDateTime(s.date)}</span>
                   </span>
-                  <span className="small">{fmtDateTime(o.deliveryDate)}</span>
+                  <strong>{fmtMoney(s.total)}</strong>
                 </li>
               ))}
             </ul>

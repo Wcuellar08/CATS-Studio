@@ -79,27 +79,6 @@ export interface Quote {
   userName: string;
 }
 
-export type BakeryStatus = 'pendiente' | 'en_proceso' | 'listo' | 'entregado' | 'cancelado';
-
-export interface BakeryOrder {
-  id: string;
-  folio: number;
-  createdAt: string;
-  clientId?: string;
-  clientName: string;
-  clientPhone: string;
-  product: string; // pastel, cupcakes, galletas...
-  flavor: string;
-  servings: string;
-  design: string;
-  deliveryDate: string; // yyyy-mm-ddThh:mm
-  price: number;
-  deposit: number;
-  status: BakeryStatus;
-  image?: string; // foto de referencia
-  userName: string;
-}
-
 export interface BusinessSettings {
   name: string;
   phone: string;

@@ -8,7 +8,6 @@ const Home = lazy(() => import('./pages/Home'));
 const Inventory = lazy(() => import('./pages/Inventory'));
 const Sales = lazy(() => import('./pages/Sales'));
 const Quotes = lazy(() => import('./pages/Quotes'));
-const Bakery = lazy(() => import('./pages/Bakery'));
 const Clients = lazy(() => import('./pages/Clients'));
 const Reports = lazy(() => import('./pages/Reports'));
 const Settings = lazy(() => import('./pages/Settings'));
@@ -47,7 +46,6 @@ export default function App() {
               <Route path="venta" element={<Sales />} />
               <Route path="inventario" element={<Inventory />} />
               <Route path="cotizaciones" element={<Quotes />} />
-              <Route path="reposteria" element={<Bakery />} />
               <Route path="clientes" element={<Clients />} />
               <Route
                 path="reportes"
