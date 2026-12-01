@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { db, exportBackup, getSettings, importBackup, now, saveSettings, uid } from '../data/db';
-import type { BusinessSettings, Role, User } from '../data/types';
+import type { BusinessSettings, Category, Product, Role, User } from '../data/types';
+import { cleanCode, createCategory, listCategories, suggestCode } from '../data/categories';
+import { normalize } from '../utils/format';
 import { useData } from '../data/useData';
 import { hashPassword, useAuth } from '../auth/AuthContext';
 import { Icon } from '../components/Icon';
@@ -137,6 +139,127 @@ function UsersSection() {
         ))}
       </ul>
       {editing && <UserForm initial={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
+    </section>
+  );
+}
+
+function CategoryRow({ c, count, all }: { c: Category; count: number; all: Category[] }) {
+  const toast = useToast();
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState(c.name);
+  const [code, setCode] = useState(c.code);
+  const [error, setError] = useState('');
+
+  const save = async () => {
+    setError('');
+    const n = name.trim();
+    const k = cleanCode(code);
+    if (!n) return setError('Escribe el nombre.');
+    if (all.some((x) => x.id !== c.id && normalize(x.name) === normalize(n))) return setError('Ya existe esa categoría.');
+    if (k.length < 2) return setError('El código debe tener al menos 2 letras.');
+    if (all.some((x) => x.id !== c.id && x.code === k)) return setError(`El código ${k} ya lo usa otra categoría.`);
+    await db.categories.upsert({ ...c, name: n, code: count ? c.code : k });
+    if (n !== c.name) {
+      const products = (await db.products.list()).filter((p) => p.categoryId === c.id);
+      await db.products.upsertMany(products.map((p) => ({ ...p, category: n })));
+    }
+    setEditing(false);
+    toast('Categoría actualizada');
+  };
+
+  if (!editing) {
+    return (
+      <li>
+        <span className="code-chip">{c.code}</span>
+        <div className="grow">
+          <strong>{c.name}</strong>
+          <span className="muted small">{count} artículo(s)</span>
+        </div>
+        <button className="btn btn-sm" onClick={() => setEditing(true)}>
+          <Icon name="edit" size={16} /> Editar
+        </button>
+        {count === 0 && (
+          <button
+            className="icon-btn danger"
+            aria-label="Eliminar"
+            onClick={async () => {
+              if (confirm(`¿Eliminar la categoría ${c.name}?`)) {
+                await db.categories.remove(c.id);
+                toast('Categoría eliminada');
+              }
+            }}
+          >
+            <Icon name="trash" size={18} />
+          </button>
+        )}
+      </li>
+    );
+  }
+  return (
+    <li className="col">
+      <div className="row-2">
+        <label className="field">
+          <span className="label">Nombre</span>
+          <input value={name} onChange={(e) => setName(e.target.value)} />
+        </label>
+        <label className="field">
+          <span className="label">Código del SKU</span>
+          <input value={count ? c.code : code} disabled={count > 0} onChange={(e) => setCode(cleanCode(e.target.value))} />
+        </label>
+      </div>
+      {count > 0 && <p className="muted small">El código no se puede cambiar porque ya hay artículos con SKU {c.code}-….</p>}
+      {error && <p className="alert alert-error">{error}</p>}
+      <div className="btn-row">
+        <button className="btn btn-sm btn-primary" onClick={save}>
+          Guardar
+        </button>
+        <button className="btn btn-sm btn-ghost" onClick={() => setEditing(false)}>
+          Cancelar
+        </button>
+      </div>
+    </li>
+  );
+}
+
+function CategoriesSection() {
+  const toast = useToast();
+  const [cats] = useData(listCategories, [] as Category[]);
+  const [products] = useData(() => db.products.list(), [] as Product[]);
+  const [name, setName] = useState('');
+  const [code, setCode] = useState<string | null>(null);
+  const shownCode = code ?? (name.trim() ? suggestCode(name, cats.map((c) => c.code)) : '');
+
+  return (
+    <section className="card">
+      <h2>Categorías de productos</h2>
+      <p className="muted small">
+        Cada categoría tiene un código con el que se arma el SKU automático de sus artículos (ej. TAZ-0001).
+      </p>
+      <ul className="user-list">
+        {cats.map((c) => (
+          <CategoryRow key={c.id} c={c} all={cats} count={products.filter((p) => p.categoryId === c.id).length} />
+        ))}
+      </ul>
+      <div className="cat-add">
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nueva categoría (ej. Playeras)" />
+        <input className="cat-code" value={shownCode} onChange={(e) => setCode(cleanCode(e.target.value))} placeholder="Código" />
+        <button
+          className="btn btn-primary"
+          disabled={!name.trim()}
+          onClick={async () => {
+            try {
+              await createCategory(name, shownCode);
+              setName('');
+              setCode(null);
+              toast('Categoría agregada');
+            } catch (e) {
+              toast((e as Error).message, 'error');
+            }
+          }}
+        >
+          <Icon name="plus" size={18} /> Agregar
+        </button>
+      </div>
     </section>
   );
 }
@@ -311,6 +434,7 @@ export default function Settings() {
         <>
           <OwnPassword />
           <UsersSection />
+          <CategoriesSection />
           <BusinessSection />
           <BackupSection />
         </>

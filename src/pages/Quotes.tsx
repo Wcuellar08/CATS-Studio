@@ -185,7 +185,7 @@ function QuoteEditor({ initial, onClose }: { initial: Quote | null; onClose: () 
 
         <div className="row-2">
           <label className="field">
-            <span className="label">Descuento ($)</span>
+            <span className="label">Descuento (Q)</span>
             <input inputMode="decimal" value={discountStr} onChange={(e) => setDiscountStr(e.target.value)} placeholder="0.00" />
           </label>
           <label className="field">

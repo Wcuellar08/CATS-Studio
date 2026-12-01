@@ -9,6 +9,7 @@
 import { get, set, del, keys } from 'idb-keyval';
 import type {
   BusinessSettings,
+  Category,
   Client,
   Product,
   Quote,
@@ -83,6 +84,7 @@ function collection<T extends { id: string }>(name: string) {
 export const db = {
   users: collection<User>('users'),
   products: collection<Product>('products'),
+  categories: collection<Category>('categories'),
   clients: collection<Client>('clients'),
   sales: collection<Sale>('sales'),
   quotes: collection<Quote>('quotes'),

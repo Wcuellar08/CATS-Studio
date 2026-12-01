@@ -1,12 +1,14 @@
-const money = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
+export const LOCALE = 'es-GT';
+
+const money = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'GTQ' });
 
 export const fmtMoney = (n: number) => money.format(Number.isFinite(n) ? n : 0);
 
 export const fmtDate = (iso: string) =>
-  new Date(iso).toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' });
+  new Date(iso).toLocaleDateString(LOCALE, { day: '2-digit', month: 'short', year: 'numeric' });
 
 export const fmtDateTime = (iso: string) =>
-  new Date(iso).toLocaleString('es-MX', {
+  new Date(iso).toLocaleString(LOCALE, {
     day: '2-digit',
     month: 'short',
     year: 'numeric',

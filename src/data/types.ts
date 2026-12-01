@@ -14,7 +14,8 @@ export interface Product {
   id: string;
   sku: string;
   name: string;
-  category: string;
+  categoryId?: string;
+  category: string; // nombre de la categoría (para mostrar)
   description: string;
   image: string; // data URL (luego: URL de Firebase Storage)
   cost: number; // precio del producto (costo)
@@ -23,6 +24,13 @@ export interface Product {
   minStock: number;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface Category {
+  id: string;
+  name: string;
+  code: string; // prefijo del SKU, ej. TAZ
+  createdAt: string;
 }
 
 export interface Client {

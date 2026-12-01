@@ -10,7 +10,7 @@ Android, iPhone y computadora desde el navegador, y se puede "instalar" en la pa
 | **Login** | Acceso con usuario y contraseña. Las cuentas las crea el dueño; si alguien olvida su contraseña debe pedírsela al dueño. |
 | **Menú de usuario** | Nombre arriba a la derecha → *Ajustes* / *Cerrar sesión*. |
 | **Inicio** | Resumen del día, stock bajo, últimas ventas. Espacios reservados para gráficos y recordatorios (siguiente etapa). |
-| **Inventario** | Alta de artículos con **imagen obligatoria**, precio del producto (costo) y precio de venta. Al guardar se genera una **etiqueta con QR** para imprimir o compartir (también impresión de varias). |
+| **Inventario** | Alta de artículos con **imagen obligatoria**, **categoría** (se pueden crear desde el mismo formulario o en Ajustes), **SKU automático** según la categoría (ej. TAZ-0001), precio del producto (costo) y precio de venta. Al guardar se genera una **etiqueta con QR** para imprimir o compartir (también impresión de varias). |
 | **Venta** | Punto de venta: buscar o **escanear el QR con la cámara**, carrito, descuento, forma de pago, cambio. Descuenta existencias y guarda historial. |
 | **Cotizaciones** | Conceptos del inventario o libres, descuento, vigencia y notas. Genera **PDF** y lo comparte (WhatsApp, correo…) o lo descarga. |
 | **Clientes** | Se registran solos al vender/cotizar/pedir; historial de compras por cliente. |
@@ -41,5 +41,7 @@ Por ahora la información se guarda **en el navegador de cada dispositivo** (Ind
 Toda la lectura/escritura pasa por `src/data/db.ts`, así que conectar **Firebase**
 (Auth + Firestore + Storage) consiste en reemplazar esa capa sin tocar las pantallas.
 Mientras tanto, usa *Ajustes → Respaldo de datos* para descargar una copia.
+
+Moneda: quetzales (GTQ).
 
 Tecnologías: React + TypeScript + Vite, `qrcode`, `html5-qrcode`, `jspdf`.
