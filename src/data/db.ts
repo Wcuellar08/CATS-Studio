@@ -8,7 +8,6 @@
  */
 import { get, set, del, keys } from 'idb-keyval';
 import type {
-  BakeryOrder,
   BusinessSettings,
   Client,
   Product,
@@ -87,11 +86,10 @@ export const db = {
   clients: collection<Client>('clients'),
   sales: collection<Sale>('sales'),
   quotes: collection<Quote>('quotes'),
-  bakery: collection<BakeryOrder>('bakery'),
 };
 
 /** Folios consecutivos por tipo de documento. */
-export async function nextFolio(kind: 'sale' | 'quote' | 'bakery'): Promise<number> {
+export async function nextFolio(kind: 'sale' | 'quote'): Promise<number> {
   const key = `counter:${kind}`;
   const n = ((await get<number>(key)) ?? 0) + 1;
   await set(key, n);

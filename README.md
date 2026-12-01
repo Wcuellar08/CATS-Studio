@@ -9,13 +9,12 @@ Android, iPhone y computadora desde el navegador, y se puede "instalar" en la pa
 |---|---|
 | **Login** | Acceso con usuario y contraseña. Las cuentas las crea el dueño; si alguien olvida su contraseña debe pedírsela al dueño. |
 | **Menú de usuario** | Nombre arriba a la derecha → *Ajustes* / *Cerrar sesión*. |
-| **Inicio** | Resumen del día, stock bajo, próximas entregas. Espacios reservados para gráficos y recordatorios (siguiente etapa). |
+| **Inicio** | Resumen del día, stock bajo, últimas ventas. Espacios reservados para gráficos y recordatorios (siguiente etapa). |
 | **Inventario** | Alta de artículos con **imagen obligatoria**, precio del producto (costo) y precio de venta. Al guardar se genera una **etiqueta con QR** para imprimir o compartir (también impresión de varias). |
 | **Venta** | Punto de venta: buscar o **escanear el QR con la cámara**, carrito, descuento, forma de pago, cambio. Descuenta existencias y guarda historial. |
 | **Cotizaciones** | Conceptos del inventario o libres, descuento, vigencia y notas. Genera **PDF** y lo comparte (WhatsApp, correo…) o lo descarga. |
-| **Repostería** | Pedidos con sabor, porciones, diseño, foto de referencia, fecha de entrega, anticipo y saldo, estados y enlace a WhatsApp. |
 | **Clientes** | Se registran solos al vender/cotizar/pedir; historial de compras por cliente. |
-| **Reportes** (dueño) | Lo más y lo menos vendido, ganancia, ticket promedio, mejores clientes, formas de pago, por periodo. |
+| **Reportes** (dueño) | Lo más y lo menos vendido, ganancia, ticket promedio, mejores clientes, **ventas por empleado**, formas de pago, por periodo. **Descarga en Excel** (.xlsx) con hojas de resumen, empleados, artículos, clientes, formas de pago, ventas y detalle. |
 | **Ajustes** | Dueño: usuarios (crear, restablecer contraseña, desactivar), datos del negocio y logo para el PDF, respaldo. Empleado: aviso de que la contraseña la cambia el dueño. |
 
 ## Primer acceso

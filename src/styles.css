@@ -268,11 +268,9 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
 .badge-ok { background: #d1fae5; color: #065f46; }
 .badge-warn { background: #fef3c7; color: #92400e; }
 .badge-danger { background: #fee2e2; color: #991b1b; }
-.badge-pendiente, .badge-b-pendiente { background: #fef3c7; color: #92400e; }
-.badge-aceptada, .badge-b-entregado { background: #d1fae5; color: #065f46; }
-.badge-rechazada, .badge-b-cancelado { background: #fee2e2; color: #991b1b; }
-.badge-b-en_proceso { background: #dbeafe; color: #1e40af; }
-.badge-b-listo { background: var(--brand-50); color: var(--brand-600); }
+.badge-pendiente { background: #fef3c7; color: #92400e; }
+.badge-aceptada { background: #d1fae5; color: #065f46; }
+.badge-rechazada { background: #fee2e2; color: #991b1b; }
 .label-preview { width: 100%; border: 1px solid var(--border); border-radius: 8px; }
 
 /* ---------- Venta ---------- */
@@ -341,6 +339,7 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
 .rank li { display: grid; grid-template-columns: 22px 1fr 90px auto; gap: 8px; align-items: center; counter-increment: r; }
 .rank li::before { content: counter(r); font-weight: 700; color: var(--muted); font-size: 0.85rem; }
 .rank-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank-sub { display: block; white-space: normal; }
 .rank li strong { text-align: right; font-variant-numeric: tabular-nums; }
 .bar { display: block; height: 8px; background: #efecf6; border-radius: 99px; overflow: hidden; }
 .bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--brand), var(--accent)); border-radius: 99px; }

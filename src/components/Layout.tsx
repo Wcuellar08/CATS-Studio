@@ -15,7 +15,6 @@ const NAV: NavItem[] = [
   { to: '/venta', label: 'Venta', icon: 'cart' },
   { to: '/inventario', label: 'Inventario', icon: 'box' },
   { to: '/cotizaciones', label: 'Cotizaciones', icon: 'file' },
-  { to: '/reposteria', label: 'Repostería', icon: 'cake' },
   { to: '/clientes', label: 'Clientes', icon: 'users' },
   { to: '/reportes', label: 'Reportes', icon: 'chart', ownerOnly: true },
 ];
