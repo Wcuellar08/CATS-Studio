@@ -10,6 +10,7 @@ import { ClientPicker, ensureClient, type ClientValue } from '../components/Clie
 import { fmtDate, fmtMoney, normalize, pad, toNumber } from '../utils/format';
 import { buildQuotePdf, quoteFileName } from '../utils/pdf';
 import { downloadBlob, shareOrDownload } from '../utils/image';
+import { isWholesale, unitPriceFor } from '../data/pricing';
 
 const STATUS: Record<QuoteStatus, string> = {
   pendiente: 'Pendiente',
@@ -71,6 +72,19 @@ function QuoteEditor({ initial, onClose }: { initial: Quote | null; onClose: () 
     setSearch('');
   };
   const update = (key: string, patch: Partial<EditLine>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
+
+  /** Cambia la cantidad y, si el precio no se editó a mano, aplica mayoreo o precio normal. */
+  const changeQty = (l: EditLine, qty: number) => {
+    const p = l.productId ? products.find((x) => x.id === l.productId) : undefined;
+    if (!p) return update(l.key, { qty });
+    const auto = [p.price, p.wholesalePrice].filter(Boolean).map(String);
+    const isAuto = auto.includes(String(toNumber(l.priceStr)));
+    update(l.key, isAuto ? { qty, priceStr: String(unitPriceFor(p, qty)) } : { qty });
+  };
+  const lineIsWholesale = (l: EditLine) => {
+    const p = l.productId ? products.find((x) => x.id === l.productId) : undefined;
+    return !!p && isWholesale(p, l.qty) && toNumber(l.priceStr) === p.wholesalePrice;
+  };
 
   const save = async (thenShare: boolean) => {
     setError('');
@@ -168,13 +182,16 @@ function QuoteEditor({ initial, onClose }: { initial: Quote | null; onClose: () 
                 <input className="ql-name" value={l.name} onChange={(e) => update(l.key, { name: e.target.value })} placeholder="Descripción" />
                 <label className="ql-qty">
                   <span className="label small">Cant.</span>
-                  <input type="number" inputMode="numeric" min={1} value={l.qty} onChange={(e) => update(l.key, { qty: Math.max(0, parseInt(e.target.value) || 0) })} />
+                  <input type="number" inputMode="numeric" min={1} value={l.qty} onChange={(e) => changeQty(l, Math.max(0, parseInt(e.target.value) || 0))} />
                 </label>
                 <label className="ql-price">
                   <span className="label small">Precio</span>
                   <input inputMode="decimal" value={l.priceStr} onChange={(e) => update(l.key, { priceStr: e.target.value })} placeholder="0.00" />
                 </label>
-                <strong className="ql-total">{fmtMoney(l.qty * toNumber(l.priceStr))}</strong>
+                <strong className="ql-total">
+                  {fmtMoney(l.qty * toNumber(l.priceStr))}
+                  {lineIsWholesale(l) && <span className="badge badge-ok badge-inline">Mayorista</span>}
+                </strong>
                 <button className="icon-btn danger" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))} aria-label="Quitar">
                   <Icon name="trash" size={18} />
                 </button>
