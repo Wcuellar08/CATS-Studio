@@ -22,7 +22,9 @@ export function Modal({ title, onClose, children, footer, wide }: Props) {
   }, [onClose]);
 
   return (
-    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    // No se cierra al tocar fuera: solo con la X, Cancelar o la tecla Esc,
+    // para no perder lo capturado por un toque accidental.
+    <div className="modal-backdrop">
       <div className={`modal ${wide ? 'modal-wide' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
         <div className="modal-head">
           <h2>{title}</h2>
